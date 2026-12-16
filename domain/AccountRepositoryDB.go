@@ -1,7 +1,11 @@
 package domain
 
 import (
+	"database/sql"
+	"errors"
+	"math"
 	"strconv"
+	"time"
 
 	"github.com/jmoiron/sqlx"
 	"github.com/vusimn/banking/errs"
@@ -32,6 +36,86 @@ func (d AccountRepositoryDb) Save(a Account) (*Account, *errs.AppError) {
 	a.AccountId = strconv.FormatInt(id, 10)
 
 	return &a, nil
+}
+
+func (d AccountRepositoryDb) SaveTransaction(transaction Transaction) (*Transaction, *errs.AppError) {
+	if transaction.Amount < 0 || math.IsNaN(transaction.Amount) || math.IsInf(transaction.Amount, 0) {
+		return nil, errs.NewValidationError("Transaction amount cannot be negative")
+	}
+	if transaction.TransactionType != "withdrawal" && transaction.TransactionType != "deposit" {
+		return nil, errs.NewValidationError("Transaction type should be withdrawal or deposit")
+	}
+
+	tx, err := d.client.Beginx()
+	if err != nil {
+		logger.Error("Error while starting transaction: " + err.Error())
+		return nil, errs.NewUnexpectedError("Unexpected error from database")
+	}
+	defer func() {
+		_ = tx.Rollback()
+	}()
+
+	var account Account
+	err = tx.Get(&account, "SELECT account_id, customer_id, opening_date, account_type, amount, status FROM accounts WHERE account_id = ? AND customer_id = ? FOR UPDATE", transaction.AccountId, transaction.CustomerId)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, errs.NewNotFoundError("account not found")
+		}
+		logger.Error("Error while finding account for transaction: " + err.Error())
+		return nil, errs.NewUnexpectedError("Unexpected error from database")
+	}
+
+	if transaction.TransactionType == "withdrawal" {
+		if !account.canWithdrawal(transaction.Amount) {
+			return nil, errs.NewValidationError("Insufficient funds")
+		}
+		account.Amount -= transaction.Amount
+	} else {
+		account.Amount += transaction.Amount
+	}
+
+	_, err = tx.Exec("UPDATE accounts SET amount = ? WHERE account_id = ? AND customer_id = ?", account.Amount, transaction.AccountId, transaction.CustomerId)
+	if err != nil {
+		logger.Error("Error while updating account balance: " + err.Error())
+		return nil, errs.NewUnexpectedError("Unexpected error from database")
+	}
+
+	transactionDate := time.Now()
+	result, err := tx.Exec("INSERT INTO transactions (account_id, amount, transaction_type, transaction_date) VALUES (?, ?, ?, ?)", transaction.AccountId, transaction.Amount, transaction.TransactionType, transactionDate)
+	if err != nil {
+		logger.Error("Error while recording transaction: " + err.Error())
+		return nil, errs.NewUnexpectedError("Unexpected error from database")
+	}
+
+	id, err := result.LastInsertId()
+	if err != nil {
+		logger.Error("Error while getting transaction ID: " + err.Error())
+		return nil, errs.NewUnexpectedError("Unexpected error from database")
+	}
+
+	if err := tx.Commit(); err != nil {
+		logger.Error("Error while committing transaction: " + err.Error())
+		return nil, errs.NewUnexpectedError("Unexpected error from database")
+	}
+
+	transaction.TransactionId = strconv.FormatInt(id, 10)
+	transaction.NewBalance = account.Amount
+	transaction.TransactionDate = transactionDate
+	return &transaction, nil
+}
+
+func (d AccountRepositoryDb) FindBy(accountId string) (*Account, *errs.AppError) {
+	var account Account
+	err := d.client.Get(&account, "SELECT account_id, customer_id, opening_date, account_type, amount, status FROM accounts WHERE account_id = ?", accountId)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, errs.NewNotFoundError("account not found")
+		}
+		logger.Error("Error while finding account: " + err.Error())
+		return nil, errs.NewUnexpectedError("Unexpected error from database")
+	}
+
+	return &account, nil
 }
 
 func NewAccountRepositoryDb(dbClient *sqlx.DB) AccountRepositoryDb {

@@ -25,14 +25,12 @@ func Start() {
 
 	dbClient := getDbClient()
 	customerRepositoryDb := domain.NewCustomerRepositoryDb(dbClient)
-	accountREpositoryDb := domain.NewAccountRepositoryDb(dbClient)
-	transactionRepositoryDb := domain.NewTransactionRepositoryDb(dbClient)
-	//accountRepositoryDb := domain.NewAccountRepositoryDb(dbClient)
+	accountRepositoryDb := domain.NewAccountRepositoryDb(dbClient)
 	//wiring things up customer service is dependent on the repository
 	//ch := CustomerHandlers{service.NewCustomerService(domain.NewCustomerRepositoryStub())}
 	ch := CustomerHandlers{service.NewCustomerService(customerRepositoryDb)}
-	ah := AccountHandler{service.NewAccountService(accountREpositoryDb)}
-	th := TransactionHandler{service.NewTransactionService(transactionRepositoryDb)}
+	ah := AccountHandler{service.NewAccountService(accountRepositoryDb)}
+	th := TransactionHandler{service.NewTransactionService(accountRepositoryDb)}
 	router.HandleFunc("/customers", ch.getAllCustomers).Methods(http.MethodGet)
 	router.HandleFunc("/customer/{customer_id:[0-9]+}", ch.getCustomer).Methods(http.MethodGet)
 	router.HandleFunc("/customers/{customer_id:[0-9]+}/account", ah.NewAccount).Methods(http.MethodPost)

@@ -1,12 +1,13 @@
 package domain
 
-import "github.com/vusimn/banking/errs"
+import "time"
 
 type Transaction struct {
-	TransactionId string
-	Balance       float64
-}
-
-type TransactionRepository interface {
-	CreateTransaction(customerId, accountId, transactionType string, amount float64) (*Transaction, *errs.AppError)
+	CustomerId      string
+	Amount          float64
+	TransactionId   string
+	AccountId       string
+	NewBalance      float64
+	TransactionType string
+	TransactionDate time.Time
 }

@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/vusimn/banking/dto"
@@ -36,7 +37,14 @@ func TestTransactionHandlerReturnsBadRequestForMalformedJSON(t *testing.T) {
 }
 
 func TestTransactionHandlerReturnsCreatedResponse(t *testing.T) {
-	handler := TransactionHandler{service: transactionServiceStub{response: &dto.TransactionResponse{TransactionId: "31", Balance: 125}}}
+	transactionDate := time.Date(2026, time.December, 16, 15, 20, 0, 0, time.UTC)
+	handler := TransactionHandler{service: transactionServiceStub{response: &dto.TransactionResponse{
+		TransactionId:   "31",
+		AccountId:       "3002",
+		NewBalance:      125,
+		TransactionType: "deposit",
+		TransactionDate: transactionDate,
+	}}}
 	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"transaction_type":"deposit","amount":25}`))
 	request = mux.SetURLVars(request, map[string]string{"customer_id": "2001", "account_id": "3002"})
 	response := httptest.NewRecorder()
@@ -46,8 +54,16 @@ func TestTransactionHandlerReturnsCreatedResponse(t *testing.T) {
 	if response.Code != http.StatusCreated {
 		t.Errorf("status = %d, want %d", response.Code, http.StatusCreated)
 	}
-	if !strings.Contains(response.Body.String(), `"transaction_id":"31"`) || !strings.Contains(response.Body.String(), `"balance":125`) {
-		t.Errorf("body = %q, want transaction ID and updated balance", response.Body.String())
+	for _, expected := range []string{
+		`"transaction_id":"31"`,
+		`"account_id":"3002"`,
+		`"new_balance":125`,
+		`"transaction_type":"deposit"`,
+		`"transaction_date":"2026-12-16T15:20:00Z"`,
+	} {
+		if !strings.Contains(response.Body.String(), expected) {
+			t.Errorf("body = %q, want %s", response.Body.String(), expected)
+		}
 	}
 }
 
