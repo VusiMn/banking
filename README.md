@@ -34,3 +34,4 @@ The API listens on `http://localhost:8000`.
 - `GET /customers` — list customers
 - `GET /customer/{customer_id}` — get a customer
 - `POST /customers/{customer_id}/account` — create a customer account
+- `POST /customers/{customer_id}/accounts/{account_id}/transactions` — deposit to or withdraw from an account; JSON body: `{"transaction_type":"deposit","amount":100}`
