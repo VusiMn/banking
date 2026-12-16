@@ -1,0 +1,7 @@
+/banking
+.env
+.env.*
+.idea/
+.junie/
+*.iml
+.DS_Store

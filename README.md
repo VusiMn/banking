@@ -1,0 +1,36 @@
+# Banking API
+
+A Go HTTP API for managing customers and their bank accounts.
+
+## Requirements
+
+- Go 1.27 or later
+- A running MySQL server with the `banking` database created
+
+## Database configuration
+
+The API reads its MySQL connection settings from environment variables. Set them in your shell before starting the API; do not commit real credentials.
+
+```sh
+export DB_USER="your_mysql_user"
+export DB_PASSWD="your_mysql_password"
+export DB_ADDR="127.0.0.1"
+export DB_PORT="3306"
+export DB_NAME="banking"
+```
+
+## Run
+
+From the project directory, run:
+
+```sh
+go run .
+```
+
+The API listens on `http://localhost:8000`.
+
+## Endpoints
+
+- `GET /customers` — list customers
+- `GET /customer/{customer_id}` — get a customer
+- `POST /customers/{customer_id}/account` — create a customer account
