@@ -35,3 +35,16 @@ The API listens on `http://localhost:8000`.
 - `GET /customer/{customer_id}` — get a customer
 - `POST /customers/{customer_id}/account` — create a customer account
 - `POST /customers/{customer_id}/accounts/{account_id}/transactions` — deposit to or withdraw from an account; JSON body: `{"transaction_type":"deposit","amount":100}`
+
+## Planned JWT authorization
+
+JWT authentication and authorization are not implemented yet. The following is the intended access policy for the upcoming security work:
+
+| Action | Admin | User |
+| --- | --- | --- |
+| List all customers (`GET /customers`) | Any customer list | Not allowed |
+| Get a customer (`GET /customer/{customer_id}`) | Any customer | Own profile only |
+| Create an account (`POST /customers/{customer_id}/account`) | For any customer | Not allowed |
+| Make a transaction (`POST /customers/{customer_id}/accounts/{account_id}/transactions`) | On any customer's account | On own account only |
+
+Authorization should use the role and user identity from a verified JWT. For regular users, the requested customer and account must belong to the authenticated user; IDs supplied in the URL alone must not grant access.

@@ -31,11 +31,14 @@ func Start() {
 	ch := CustomerHandlers{service.NewCustomerService(customerRepositoryDb)}
 	ah := AccountHandler{service.NewAccountService(accountRepositoryDb)}
 	th := TransactionHandler{service.NewTransactionService(accountRepositoryDb)}
-	router.HandleFunc("/customers", ch.getAllCustomers).Methods(http.MethodGet)
-	router.HandleFunc("/customer/{customer_id:[0-9]+}", ch.getCustomer).Methods(http.MethodGet)
-	router.HandleFunc("/customers/{customer_id:[0-9]+}/account", ah.NewAccount).Methods(http.MethodPost)
-	router.HandleFunc("/customers/{customer_id:[0-9]+}/accounts/{account_id:[0-9]+}/transactions", th.NewTransaction).Methods(http.MethodPost)
+	router.HandleFunc("/customers", ch.getAllCustomers).Methods(http.MethodGet).Name("GetAllCustomers")
+	router.HandleFunc("/customer/{customer_id:[0-9]+}", ch.getCustomer).Methods(http.MethodGet).Name("GetCustomer")
+	router.HandleFunc("/customers/{customer_id:[0-9]+}/account", ah.NewAccount).Methods(http.MethodPost).Name("NewAccount")
+	router.HandleFunc("/customers/{customer_id:[0-9]+}/accounts/{account_id:[0-9]+}/transactions", th.NewTransaction).Methods(http.MethodPost).Name("NewTransaction")
 
+	am := AuthMiddleware{domain.NewAuthRepository()}
+	//function takes in an http handler
+	router.Use(am.authorizationHandler()) // since auth middleware is added this means without the token we wont be able to access our routers
 	// starting the server
 	// need to register where you want to start your server on which IP and what port of my machine
 	// nil because we relying on default multiplexer
