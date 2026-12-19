@@ -3,7 +3,7 @@ package service
 import (
 	"github.com/vusimn/banking/domain"
 	"github.com/vusimn/banking/dto"
-	"github.com/vusimn/banking/errs"
+	"github.com/vusimn/banking-lib/errs"
 )
 
 // CustomerService interface is the signiture method invokeable by public

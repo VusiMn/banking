@@ -5,8 +5,8 @@ import (
 	"net/http"
 
 	"github.com/gorilla/mux"
+	"github.com/vusimn/banking-lib/errs"
 	"github.com/vusimn/banking/dto"
-	"github.com/vusimn/banking/errs"
 	"github.com/vusimn/banking/service"
 )
 

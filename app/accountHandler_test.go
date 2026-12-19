@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/gorilla/mux"
+	"github.com/vusimn/banking-lib/errs"
 	"github.com/vusimn/banking/dto"
-	"github.com/vusimn/banking/errs"
 	serviceMocks "github.com/vusimn/banking/mocks/service"
 	"go.uber.org/mock/gomock"
 )

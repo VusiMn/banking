@@ -6,8 +6,8 @@ import (
 
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/jmoiron/sqlx"
-	"github.com/vusimn/banking/errs"
-	"github.com/vusimn/banking/logger"
+	"github.com/vusimn/banking-lib/errs"
+	"github.com/vusimn/banking-lib/logger"
 )
 
 type CustomerRepositoryDb struct {

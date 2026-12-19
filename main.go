@@ -4,7 +4,7 @@ import (
 	"log"
 
 	"github.com/vusimn/banking/app"
-	"github.com/vusimn/banking/logger"
+	"github.com/vusimn/banking-lib/logger"
 )
 
 // TIP <p>To run your code, right-click the code and select <b>Run</b>.</p> <p>Alternatively, click

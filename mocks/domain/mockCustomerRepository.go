@@ -13,7 +13,7 @@ import (
 	reflect "reflect"
 
 	domain "github.com/vusimn/banking/domain"
-	errs "github.com/vusimn/banking/errs"
+	errs "github.com/vusimn/banking-lib/errs"
 	gomock "go.uber.org/mock/gomock"
 )
 

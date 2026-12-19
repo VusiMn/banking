@@ -3,7 +3,7 @@ package dto
 import (
 	"strings"
 
-	"github.com/vusimn/banking/errs"
+	"github.com/vusimn/banking-lib/errs"
 )
 
 type NewAccountRequest struct {

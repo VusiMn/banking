@@ -2,7 +2,7 @@ package domain
 
 import (
 	"github.com/vusimn/banking/dto"
-	"github.com/vusimn/banking/errs"
+	"github.com/vusimn/banking-lib/errs"
 )
 
 type Account struct {

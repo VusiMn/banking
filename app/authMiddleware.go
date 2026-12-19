@@ -2,8 +2,8 @@ package app
 
 import (
 	"github.com/gorilla/mux"
+	"github.com/vusimn/banking-lib/errs"
 	"github.com/vusimn/banking/domain"
-	"github.com/vusimn/banking/errs"
 
 	"net/http"
 	"strings"

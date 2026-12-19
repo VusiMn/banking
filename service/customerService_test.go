@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/vusimn/banking/domain"
-	"github.com/vusimn/banking/errs"
+	"github.com/vusimn/banking-lib/errs"
 	domainMocks "github.com/vusimn/banking/mocks/domain"
 	"go.uber.org/mock/gomock"
 )

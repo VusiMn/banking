@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/vusimn/banking/errs"
+	"github.com/vusimn/banking-lib/errs"
 )
 
 type NewTransactionRequest struct {
