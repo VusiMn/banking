@@ -16,14 +16,17 @@ import (
 )
 
 func TestTransactionHandlerReturnsBadRequestForMalformedJSON(t *testing.T) {
+	// Arrange
 	ctrl := gomock.NewController(t)
 	serviceMock := serviceMocks.NewMockTransaction(ctrl)
 	handler := TransactionHandler{service: serviceMock}
 	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{"))
 	response := httptest.NewRecorder()
 
+	// Act
 	handler.NewTransaction(response, request)
 
+	// Assert
 	if response.Code != http.StatusBadRequest {
 		t.Errorf("status = %d, want %d", response.Code, http.StatusBadRequest)
 	}
@@ -33,6 +36,7 @@ func TestTransactionHandlerReturnsBadRequestForMalformedJSON(t *testing.T) {
 }
 
 func TestTransactionHandlerReturnsCreatedResponse(t *testing.T) {
+	// Arrange
 	transactionDate := time.Date(2026, time.December, 16, 15, 20, 0, 0, time.UTC)
 	ctrl := gomock.NewController(t)
 	serviceMock := serviceMocks.NewMockTransaction(ctrl)
@@ -48,8 +52,10 @@ func TestTransactionHandlerReturnsCreatedResponse(t *testing.T) {
 	request = mux.SetURLVars(request, map[string]string{"customer_id": "2001", "account_id": "3002"})
 	response := httptest.NewRecorder()
 
+	// Act
 	handler.NewTransaction(response, request)
 
+	// Assert
 	if response.Code != http.StatusCreated {
 		t.Errorf("status = %d, want %d", response.Code, http.StatusCreated)
 	}
@@ -70,6 +76,7 @@ func TestTransactionHandlerUsesServiceErrorStatus(t *testing.T) {
 		errs.NewUnexpectedError("transaction failed"),
 	} {
 		t.Run(http.StatusText(appError.Code), func(t *testing.T) {
+			// Arrange
 			ctrl := gomock.NewController(t)
 			serviceMock := serviceMocks.NewMockTransaction(ctrl)
 			serviceMock.EXPECT().NewTransaction("2001", "3002", dto.NewTransactionRequest{TransactionType: "withdrawal", Amount: 25}).Return(nil, appError).Times(1)
@@ -78,8 +85,10 @@ func TestTransactionHandlerUsesServiceErrorStatus(t *testing.T) {
 			request = mux.SetURLVars(request, map[string]string{"customer_id": "2001", "account_id": "3002"})
 			response := httptest.NewRecorder()
 
+			// Act
 			handler.NewTransaction(response, request)
 
+			// Assert
 			if response.Code != appError.Code {
 				t.Errorf("status = %d, want %d", response.Code, appError.Code)
 			}

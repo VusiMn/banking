@@ -33,6 +33,7 @@ func (c Customer) ToDto() dto.CustomerResponse {
 	}
 }
 
+//go:generate mockgen -destination=../mocks/domain/mockCustomerRepository.go -package=domain github.com/vusimn/banking/domain CustomerRepository
 type CustomerRepository interface {
 	// status === 1 or status == 0 or status == "" empty string means return all
 	FindAll(status string) ([]Customer, *errs.AppError)

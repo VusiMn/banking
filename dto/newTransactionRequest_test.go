@@ -17,7 +17,11 @@ func TestNewTransactionRequestValidate(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			// Arrange
+			// Act
 			err := test.request.Validate()
+
+			// Assert
 			if (err != nil) != test.wantErr {
 				t.Fatalf("Validate() error = %v, wantErr %v", err, test.wantErr)
 			}

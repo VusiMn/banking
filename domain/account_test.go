@@ -3,7 +3,6 @@ package domain
 import "testing"
 
 func TestCanWithdrawal(t *testing.T) {
-	account := Account{Amount: 100}
 	tests := []struct {
 		name   string
 		amount float64
@@ -16,7 +15,14 @@ func TestCanWithdrawal(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if got := account.canWithdrawal(test.amount); got != test.want {
+			// Arrange
+			account := Account{Amount: 100}
+
+			// Act
+			got := account.canWithdrawal(test.amount)
+
+			// Assert
+			if got != test.want {
 				t.Errorf("canWithdrawal(%v) = %t, want %t", test.amount, got, test.want)
 			}
 		})

@@ -15,6 +15,7 @@ import (
 )
 
 func TestAccountHandlerCreatesAccountFromRequest(t *testing.T) {
+	// Arrange
 	ctrl := gomock.NewController(t)
 	serviceMock := serviceMocks.NewMockAccount(ctrl)
 	wantRequest := dto.NewAccountRequest{CustomerId: "2001", AccountType: "saving", Amount: 5000}
@@ -24,8 +25,10 @@ func TestAccountHandlerCreatesAccountFromRequest(t *testing.T) {
 	request = mux.SetURLVars(request, map[string]string{"customer_id": "2001"})
 	response := httptest.NewRecorder()
 
+	// Act
 	handler.NewAccount(response, request)
 
+	// Assert
 	if response.Code != http.StatusCreated {
 		t.Fatalf("status = %d, want %d", response.Code, http.StatusCreated)
 	}
@@ -39,14 +42,17 @@ func TestAccountHandlerCreatesAccountFromRequest(t *testing.T) {
 }
 
 func TestAccountHandlerReturnsBadRequestForMalformedJSON(t *testing.T) {
+	// Arrange
 	ctrl := gomock.NewController(t)
 	serviceMock := serviceMocks.NewMockAccount(ctrl)
 	handler := AccountHandler{service: serviceMock}
 	request := httptest.NewRequest(http.MethodPost, "/customers/2001/account", strings.NewReader("{"))
 	response := httptest.NewRecorder()
 
+	// Act
 	handler.NewAccount(response, request)
 
+	// Assert
 	if response.Code != http.StatusBadRequest {
 		t.Errorf("status = %d, want %d", response.Code, http.StatusBadRequest)
 	}
@@ -66,6 +72,7 @@ func TestAccountHandlerReturnsServiceErrorStatusAndMessage(t *testing.T) {
 		errs.NewUnexpectedError("could not create account"),
 	} {
 		t.Run(http.StatusText(appError.Code), func(t *testing.T) {
+			// Arrange
 			ctrl := gomock.NewController(t)
 			serviceMock := serviceMocks.NewMockAccount(ctrl)
 			serviceMock.EXPECT().NewAccount(dto.NewAccountRequest{CustomerId: "2001", AccountType: "saving", Amount: 5000}).Return(nil, appError).Times(1)
@@ -74,8 +81,10 @@ func TestAccountHandlerReturnsServiceErrorStatusAndMessage(t *testing.T) {
 			request = mux.SetURLVars(request, map[string]string{"customer_id": "2001"})
 			response := httptest.NewRecorder()
 
+			// Act
 			handler.NewAccount(response, request)
 
+			// Assert
 			if response.Code != appError.Code {
 				t.Errorf("status = %d, want %d", response.Code, appError.Code)
 			}
