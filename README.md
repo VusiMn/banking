@@ -36,9 +36,11 @@ The API listens on `http://localhost:8000`.
 - `POST /customers/{customer_id}/account` — create a customer account
 - `POST /customers/{customer_id}/accounts/{account_id}/transactions` — deposit to or withdraw from an account; JSON body: `{"transaction_type":"deposit","amount":100}`
 
-## Planned JWT authorization
+## Authentication and authorization
 
-JWT authentication and authorization are not implemented yet. The following is the intended access policy for the upcoming security work:
+The banking API's authentication middleware requires an `Authorization` header, extracts the bearer token, and delegates token and route authorization to the companion service at `http://localhost:8181/auth/verify`. See the separate [banking-auth repository](https://github.com/VusiMn/banking-auth).
+
+The authorization service should enforce this role-based access policy:
 
 | Action | Admin | User |
 | --- | --- | --- |
