@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,19 +11,14 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/vusimn/banking/dto"
 	"github.com/vusimn/banking/errs"
+	serviceMocks "github.com/vusimn/banking/mocks/service"
+	"go.uber.org/mock/gomock"
 )
 
-type transactionServiceStub struct {
-	response *dto.TransactionResponse
-	err      *errs.AppError
-}
-
-func (s transactionServiceStub) NewTransaction(string, string, dto.NewTransactionRequest) (*dto.TransactionResponse, *errs.AppError) {
-	return s.response, s.err
-}
-
 func TestTransactionHandlerReturnsBadRequestForMalformedJSON(t *testing.T) {
-	handler := TransactionHandler{service: transactionServiceStub{}}
+	ctrl := gomock.NewController(t)
+	serviceMock := serviceMocks.NewMockTransaction(ctrl)
+	handler := TransactionHandler{service: serviceMock}
 	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{"))
 	response := httptest.NewRecorder()
 
@@ -38,13 +34,16 @@ func TestTransactionHandlerReturnsBadRequestForMalformedJSON(t *testing.T) {
 
 func TestTransactionHandlerReturnsCreatedResponse(t *testing.T) {
 	transactionDate := time.Date(2026, time.December, 16, 15, 20, 0, 0, time.UTC)
-	handler := TransactionHandler{service: transactionServiceStub{response: &dto.TransactionResponse{
+	ctrl := gomock.NewController(t)
+	serviceMock := serviceMocks.NewMockTransaction(ctrl)
+	serviceMock.EXPECT().NewTransaction("2001", "3002", dto.NewTransactionRequest{TransactionType: "deposit", Amount: 25}).Return(&dto.TransactionResponse{
 		TransactionId:   "31",
 		AccountId:       "3002",
 		NewBalance:      125,
 		TransactionType: "deposit",
 		TransactionDate: transactionDate,
-	}}}
+	}, nil).Times(1)
+	handler := TransactionHandler{service: serviceMock}
 	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"transaction_type":"deposit","amount":25}`))
 	request = mux.SetURLVars(request, map[string]string{"customer_id": "2001", "account_id": "3002"})
 	response := httptest.NewRecorder()
@@ -54,33 +53,37 @@ func TestTransactionHandlerReturnsCreatedResponse(t *testing.T) {
 	if response.Code != http.StatusCreated {
 		t.Errorf("status = %d, want %d", response.Code, http.StatusCreated)
 	}
-	for _, expected := range []string{
-		`"transaction_id":"31"`,
-		`"account_id":"3002"`,
-		`"new_balance":125`,
-		`"transaction_type":"deposit"`,
-		`"transaction_date":"2026-12-16T15:20:00Z"`,
-	} {
-		if !strings.Contains(response.Body.String(), expected) {
-			t.Errorf("body = %q, want %s", response.Body.String(), expected)
-		}
+	var got dto.TransactionResponse
+	if err := json.NewDecoder(response.Body).Decode(&got); err != nil {
+		t.Fatalf("decode response body: %v", err)
+	}
+	if got.TransactionId != "31" || got.AccountId != "3002" || got.NewBalance != 125 || got.TransactionType != "deposit" || !got.TransactionDate.Equal(transactionDate) {
+		t.Errorf("response = %+v, want transaction 31 for account 3002 with balance 125", got)
 	}
 }
 
 func TestTransactionHandlerUsesServiceErrorStatus(t *testing.T) {
-	for _, status := range []int{http.StatusUnprocessableEntity, http.StatusInternalServerError} {
-		t.Run(http.StatusText(status), func(t *testing.T) {
-			handler := TransactionHandler{service: transactionServiceStub{err: &errs.AppError{Code: status, Message: "transaction failed"}}}
+	for _, appError := range []*errs.AppError{
+		errs.NewBadRequestError("invalid request"),
+		errs.NewNotFoundError("account not found"),
+		errs.NewValidationError("insufficient funds"),
+		errs.NewUnexpectedError("transaction failed"),
+	} {
+		t.Run(http.StatusText(appError.Code), func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			serviceMock := serviceMocks.NewMockTransaction(ctrl)
+			serviceMock.EXPECT().NewTransaction("2001", "3002", dto.NewTransactionRequest{TransactionType: "withdrawal", Amount: 25}).Return(nil, appError).Times(1)
+			handler := TransactionHandler{service: serviceMock}
 			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"transaction_type":"withdrawal","amount":25}`))
 			request = mux.SetURLVars(request, map[string]string{"customer_id": "2001", "account_id": "3002"})
 			response := httptest.NewRecorder()
 
 			handler.NewTransaction(response, request)
 
-			if response.Code != status {
-				t.Errorf("status = %d, want %d", response.Code, status)
+			if response.Code != appError.Code {
+				t.Errorf("status = %d, want %d", response.Code, appError.Code)
 			}
-			if !strings.Contains(response.Body.String(), "transaction failed") {
+			if !strings.Contains(response.Body.String(), appError.Message) {
 				t.Errorf("body = %q, want error message", response.Body.String())
 			}
 		})

@@ -12,6 +12,8 @@ type Account interface {
 	NewAccount(dto.NewAccountRequest) (*dto.NewAccountResponse, *errs.AppError)
 }
 
+//go:generate mockgen -destination=../mocks/service/mockAccountService.go -package=service github.com/vusimn/banking/service Account
+
 type DefaultAccountService struct {
 	repo domain.AccountRepository
 }

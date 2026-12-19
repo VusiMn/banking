@@ -12,6 +12,8 @@ type Transaction interface {
 	NewTransaction(customerId, accountId string, request dto.NewTransactionRequest) (*dto.TransactionResponse, *errs.AppError)
 }
 
+//go:generate mockgen -destination=../mocks/service/mockTransactionService.go -package=service github.com/vusimn/banking/service Transaction
+
 type DefaultTransactionService struct {
 	repo domain.AccountRepository
 }

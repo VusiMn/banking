@@ -7,6 +7,8 @@ import (
 )
 
 // CustomerService interface is the signiture method invokeable by public
+//
+//go:generate mockgen -destination=../mocks/service/mockCustomerService.go -package=service github.com/vusimn/banking/service CustomerService
 type CustomerService interface {
 	GetAllCustomers(string) ([]dto.CustomerResponse, *errs.AppError)
 	GetCustomer(string) (*dto.CustomerResponse, *errs.AppError)

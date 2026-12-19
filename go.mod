@@ -5,6 +5,7 @@ go 1.27
 require (
 	github.com/go-sql-driver/mysql v1.10.2
 	github.com/gorilla/mux v1.8.1
+	go.uber.org/mock v0.6.0
 )
 
 require (
